@@ -29,11 +29,16 @@ const ssel=()=>`<select onchange="flt.s=this.value;render()">${[['andamento','Em
 let S=[],M=[],U=null,tab='geral',sel=null,flt={t:'',q:'',m:'',s:'andamento'};
 const avg=a=>{const v=a.filter(x=>typeof x==='number');return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
 const f1=x=>x==null?'—':x.toFixed(1).replace('.',',');
-const mAvg=(s,k)=>avg(s.g[k]);
-const fin=s=>avg(MK.map(k=>mAvg(s,k)));
-const nmod=s=>MK.filter(k=>mAvg(s,k)!=null).length;
+const nm=x=>typeof x==='number';
+const m0=(s,k)=>s.g[k].reduce((p,x)=>p+(nm(x)?x:0),0)/s.g[k].length;
+const modHas=(s,k)=>s.g[k].some(nm);
+const hasAny=s=>MK.some(k=>modHas(s,k));
+const complete=s=>MK.every(k=>s.g[k].every(nm));
+const mAvg=(s,k)=>modHas(s,k)?m0(s,k):null;
+const fin=s=>hasAny(s)?MK.reduce((p,k)=>p+m0(s,k),0)/MK.length:null;
+const nmod=s=>MK.filter(k=>modHas(s,k)).length;
 const fal=s=>MK.reduce((p,k)=>p+(+s.f[k]||0),0);
-function st(s){if(s.status==='desistente')return['Desistente','pend'];const m=MK.map(k=>mAvg(s,k));const r=m.some(x=>x!=null&&x<MEDIA);const all=m.every(x=>x!=null);if(all)return fin(s)>=MEDIA&&!r?['Aprovado','ok']:['Abaixo da média','bad'];if(m.every(x=>x==null))return['Sem notas','pend'];return r?['Em risco','warn']:['Em andamento','pend']}
+function st(s){if(s.status==='desistente')return['Desistente','pend'];if(!hasAny(s))return['Sem notas','pend'];if(complete(s))return fin(s)>=MEDIA&&MK.every(k=>m0(s,k)>=MEDIA)?['Aprovado','ok']:['Abaixo da média','bad'];return MK.some(k=>s.g[k].every(nm)&&m0(s,k)<MEDIA)?['Em risco','warn']:['Em andamento','pend']}
 const bd=s=>{const [t,c]=st(s);return`<span class="b ${c}">${t}</span>`};
 const mb=x=>x==null?'<span class="b pend">pendente</span>':`<span class="b ${x>=MEDIA?'ok':'bad'}">${f1(x)}</span>`;
 const tsel=()=>`<select onchange="flt.t=this.value;render()"><option value="">Todas as turmas</option>${Object.entries(TURMA).map(([k,v])=>`<option value="${k}" ${flt.t==k?'selected':''}>${v}</option>`).join('')}</select>`;
@@ -53,12 +58,12 @@ const out=async()=>{await sb.auth.signOut();U=null;sel=null;S=[];login()};
 async function pw(){const p=prompt('Nova senha (mínimo 6 caracteres):');if(!p)return;const {error}=await sb.auth.updateUser({password:p});alert(error?error.message:'Senha alterada.')}
 function head(){return`<div class="top"><div><h1>🎓 ${U.staff?'Painel acadêmico':'Meu boletim'}</h1><small>Auxiliar de Necrópsia 2026 · ${esc(U.name)}${U.staff?' ('+U.role+')':''}</small></div><div><button class="s" onclick="load()">Atualizar</button> <button class="s" onclick="pw()">Alterar senha</button> <button class="s" onclick="out()">Sair</button></div></div>`}
 function boletim(s,adm){const r=adm?rank(s.t,null,'ativos'):M.filter(x=>x.turma===s.t).map(x=>({v:+x.media,me:x.is_me})).sort((a,b)=>b.v-a.v),pos=adm?r.findIndex(x=>x.s.id===s.id)+1:r.findIndex(x=>x.me)+1,fv=fin(s);const [t]=st(s);
- let h=`<div class="g"><div class="card k"><small>Média final${nmod(s)<MK.length?' (parcial)':''}</small><b>${f1(fv)}</b></div><div class="card k"><small>Situação</small><b style="font-size:16px;margin-top:6px">${bd(s)}</b></div><div class="card k"><small>Ranking na turma</small><b>${pos?pos+'º':'—'}</b><small>de ${r.length}</small></div><div class="card k"><small>Faltas</small><b>${fal(s)}</b></div></div>
+ let h=`<div class="g"><div class="card k"><small>Média final${!complete(s)?' (parcial)':''}</small><b>${f1(fv)}</b></div><div class="card k"><small>Situação</small><b style="font-size:16px;margin-top:6px">${bd(s)}</b></div><div class="card k"><small>Ranking na turma</small><b>${pos?pos+'º':'—'}</b><small>de ${r.length}</small></div><div class="card k"><small>Faltas</small><b>${fal(s)}</b></div></div>
  <div class="card"><h2>${esc(s.n)} <small>· ${s.id} · ${TURMA[s.t]} · ${STAT[s.status]}</small></h2><div class="tb"><table><tr><th>Módulo</th><th>Avaliações</th><th>Média</th><th>Faltas</th></tr>`;
- MK.forEach(k=>{h+=`<tr><td>${MOD[k][0]}</td><td>${MOD[k][1][s.c[k]].map((n,i)=>`${n}: <b>${f1(s.g[k][i])}</b>`).join(' · ')}</td><td>${mb(mAvg(s,k))}</td><td class="n">${s.f[k]||0}</td></tr>`});
- h+=`</table></div><small>Média mínima de aprovação: ${MEDIA},0 em cada módulo e na média final. Avaliações sem nota ficam pendentes e não entram no cálculo.</small></div>
- <div class="card"><h2>Desempenho por módulo</h2>${hbars(MK.map(k=>[MOD[k][0],mAvg(s,k)]))}<div class="row"><span>Média da turma</span><div class="bar"><i style="width:${(avg(r.map(x=>x.v))||0)*10}%;background:var(--pr)"></i></div><b>${f1(avg(r.map(x=>x.v)))}</b></div></div>`;
- const pend=MK.filter(k=>mAvg(s,k)==null).map(k=>MOD[k][0]);if(pend.length)h+=`<div class="card"><b>Módulos sem nota lançada:</b> ${pend.join(', ')}.</div>`;return h}
+ MK.forEach(k=>{h+=`<tr><td>${MOD[k][0]}</td><td>${MOD[k][1][s.c[k]].map((n,i)=>`${n}: <b>${f1(s.g[k][i])}</b>`).join(' · ')}</td><td>${modHas(s,k)?mb(m0(s,k)):'<span class="b pend">0,0 · sem lançamento</span>'}</td><td class="n">${s.f[k]||0}</td></tr>`});
+ h+=`</table></div><small>Média mínima de aprovação: ${MEDIA},0 em cada módulo e na média final. Avaliações ainda sem nota contam como 0 no cálculo até serem lançadas.</small></div>
+ <div class="card"><h2>Desempenho por módulo</h2>${hbars(MK.map(k=>[MOD[k][0],m0(s,k)]))}<div class="row"><span>Média da turma</span><div class="bar"><i style="width:${(avg(r.map(x=>x.v))||0)*10}%;background:var(--pr)"></i></div><b>${f1(avg(r.map(x=>x.v)))}</b></div></div>`;
+ const pend=MK.filter(k=>!modHas(s,k)).map(k=>MOD[k][0]);if(pend.length)h+=`<div class="card"><b>Módulos sem nota lançada:</b> ${pend.join(', ')}.</div>`;return h}
 function geral(){const L=S.filter(s=>(!flt.t||s.t===flt.t)&&okS(s,flt.s));const cnt={};L.forEach(s=>{const t=st(s)[0];cnt[t]=(cnt[t]||0)+1});const fv=L.map(fin).filter(x=>x!=null);
  const dist=Array(10).fill(0);fv.forEach(v=>dist[Math.min(9,Math.floor(v))]++);const mx=Math.max(1,...dist);
  return`<div class="card g">${tsel()}${ssel()}</div>
