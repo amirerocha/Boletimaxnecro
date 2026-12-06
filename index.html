@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Boletim – Auxiliar de Necrópsia | Destaque Educacional</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f5f8;--card:#fff;--tx:#1b1f2a;--mu:#667085;--bd:#e3e6ee;--pr:#1d3a8a;--ok:#188a4b;--bad:#c0352b;--warn:#b7791f;--pend:#8792a8;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10131a;--card:#1a1f2b;--tx:#e8ebf2;--mu:#9aa4b8;--bd:#2b3242;--pr:#7c9cff;--ok:#43c47f;--bad:#ff6b5e;--warn:#e5b04d;--pend:#7a859c;color-scheme:dark}}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx)}
+.w{max-width:1100px;margin:0 auto;padding:14px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:19px;margin:0}h2{font-size:16px;margin:0 0 8px}small,.mu{color:var(--mu)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.k b{display:block;font-size:24px}
+button,input,select{font:inherit;color:var(--tx)}input,select{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%}
+button{background:var(--pr);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer}button.s{background:transparent;color:var(--pr);border:1px solid var(--bd)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd);white-space:nowrap}.tabs button.on{background:var(--pr);color:#fff}
+.tb{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}th{color:var(--mu);font-weight:600}
+td.n{text-align:center}.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
+.ok{background:var(--ok)}.bad{background:var(--bad)}.warn{background:var(--warn)}.pend{background:var(--pend)}
+.lg{max-width:360px;margin:12vh auto}.lg label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mu)}.err{color:var(--bad);margin-top:8px}
+.bar{height:12px;border-radius:6px;background:var(--bd);overflow:hidden}.bar i{display:block;height:100%}
+.row{display:grid;grid-template-columns:130px 1fr 40px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}.ed label{font-size:12px;color:var(--mu)}
+</style></head><body><div class="w" id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://cxbxaglwuopfzymyeikw.supabase.co','sb_publishable_QiaW5dGrhLI711u-QTndgw_Of-li58k');
+const MOD={anat:['Fisiologia, Anatomia e SVO',{'26':['Cap. 1–4','Cap. 5','Cap. 7, 8, 9 e 19'],'25':['Cap. 1–4','Cap. 5','Cap. 6–9']}],func:['Ag. Funerário e Necromaquiador',{'26':['Prova','Prática'],'25':['Prova','Prática']}],iml:['IML',{'26':['Prova 1','Prova 2','Prova 3','Prova 4','Prática'],'25':['Prova 1','Prova 2','Prova 3','Prova 4','Prova 5','Prática']}],pap:['Papiloscopia',{'26':['Prova 1','Prova 2','Prova 3','Prática'],'25':['Prova','Prática']}],bal:['Balística',{'26':['Prova'],'25':['Prova']}]};
+const MK=Object.keys(MOD),TURMA={SAB:'Sábado 2026 (7ª turma)',TER:'Terça-feira 2026',S25:'Sábado 2025 (6ª turma)',T25:'Terça-feira 2025'},MEDIA=6;
+
+let S=[],M=[],U=null,tab='geral',sel=null,flt={t:'',q:'',m:''};
+const avg=a=>{const v=a.filter(x=>typeof x==='number');return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+const f1=x=>x==null?'—':x.toFixed(1).replace('.',',');
+const mAvg=(s,k)=>avg(s.g[k]);
+const fin=s=>avg(MK.map(k=>mAvg(s,k)));
+const nmod=s=>MK.filter(k=>mAvg(s,k)!=null).length;
+const fal=s=>MK.reduce((p,k)=>p+(+s.f[k]||0),0);
+function st(s){const m=MK.map(k=>mAvg(s,k));const r=m.some(x=>x!=null&&x<MEDIA);const all=m.every(x=>x!=null);if(all)return fin(s)>=MEDIA&&!r?['Aprovado','ok']:['Abaixo da média','bad'];if(m.every(x=>x==null))return['Sem notas','pend'];return r?['Em risco','warn']:['Em andamento','pend']}
+const bd=s=>{const [t,c]=st(s);return`<span class="b ${c}">${t}</span>`};
+const mb=x=>x==null?'<span class="b pend">pendente</span>':`<span class="b ${x>=MEDIA?'ok':'bad'}">${f1(x)}</span>`;
+const tsel=()=>`<select onchange="flt.t=this.value;render()"><option value="">Todas as turmas</option>${Object.entries(TURMA).map(([k,v])=>`<option value="${k}" ${flt.t==k?'selected':''}>${v}</option>`).join('')}</select>`;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const can={gestor:{g:1,f:1,u:1},coordenador:{g:1,f:1,u:0},professor:{g:1,f:0,u:0}};
+function rank(t,k){return S.filter(s=>(!t||s.t===t)).map(s=>({s,v:k?mAvg(s,k):fin(s)})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v)}
+function hbars(items){return items.map(([l,v,c])=>`<div class="row"><span>${esc(l)}</span><div class="bar"><i style="width:${Math.min(100,(v||0)*10)}%;background:${c||(v>=MEDIA?'var(--ok)':'var(--bad)')}"></i></div><b>${f1(v)}</b></div>`).join('')}
+function login(err){document.getElementById('app').innerHTML=`<div class="card lg"><h1>🎓 Boletim de Notas</h1><small>Auxiliar de Necrópsia · Destaque Educacional</small><label>Usuário ou matrícula</label><input id="u" autocapitalize="off"><label>Senha</label><input id="p" type="password"><div class="err">${err||''}</div><p><button onclick="go()" style="width:100%">Entrar</button></p><small>Alunos: use a matrícula (ex.: SAB001) e a senha fornecida pela secretaria.</small></div>`;
+ document.getElementById('p').onkeydown=e=>{if(e.key==='Enter')go()}}
+async function go(){const u=document.getElementById('u').value.trim().toLowerCase(),p=document.getElementById('p').value;if(!u||!p)return;const {error}=await sb.auth.signInWithPassword({email:u+'@boletim.destaque',password:p});if(error)return login('Usuário ou senha inválidos.');await load()}
+async function load(){const {data:{user}}=await sb.auth.getUser();if(!user)return login();const {data:pf}=await sb.from('profiles').select('role,student_id,nome').eq('user_id',user.id).single();if(!pf){await sb.auth.signOut();return login('Perfil não encontrado.')}
+ const {data:rows,error}=await sb.from('students').select('*').order('id');if(error)return login('Erro ao carregar: '+error.message);
+ S=rows.map(r=>{const def=r.turma.endsWith('25')?'25':'26',c={},g={};MK.forEach(k=>{c[k]=(r.c||{})[k]||def;g[k]=(r.g||{})[k]||Array(MOD[k][1][c[k]].length).fill(null)});return{id:r.id,n:r.nome,t:r.turma,g,c,f:Object.fromEntries(MK.map(k=>[k,(r.f||{})[k]||0]))}});
+ if(pf.role==='aluno'){U={staff:0,id:pf.student_id,name:pf.nome};const x=await sb.rpc('medias');M=x.data||[]}else{U={staff:1,role:pf.role,name:pf.nome};M=[]}
+ if(!U.staff||!tab)tab='geral';render()}
+const out=async()=>{await sb.auth.signOut();U=null;sel=null;S=[];login()};
+async function pw(){const p=prompt('Nova senha (mínimo 6 caracteres):');if(!p)return;const {error}=await sb.auth.updateUser({password:p});alert(error?error.message:'Senha alterada.')}
+function head(){return`<div class="top"><div><h1>🎓 ${U.staff?'Painel acadêmico':'Meu boletim'}</h1><small>Auxiliar de Necrópsia 2026 · ${esc(U.name)}${U.staff?' ('+U.role+')':''}</small></div><div><button class="s" onclick="load()">Atualizar</button> <button class="s" onclick="pw()">Alterar senha</button> <button class="s" onclick="out()">Sair</button></div></div>`}
+function boletim(s,adm){const r=adm?rank(s.t):M.filter(x=>x.turma===s.t).map(x=>({v:+x.media,me:x.is_me})).sort((a,b)=>b.v-a.v),pos=adm?r.findIndex(x=>x.s.id===s.id)+1:r.findIndex(x=>x.me)+1,fv=fin(s);const [t]=st(s);
+ let h=`<div class="g"><div class="card k"><small>Média final${nmod(s)<MK.length?' (parcial)':''}</small><b>${f1(fv)}</b></div><div class="card k"><small>Situação</small><b style="font-size:16px;margin-top:6px">${bd(s)}</b></div><div class="card k"><small>Ranking na turma</small><b>${pos?pos+'º':'—'}</b><small>de ${r.length}</small></div><div class="card k"><small>Faltas</small><b>${fal(s)}</b></div></div>
+ <div class="card"><h2>${esc(s.n)} <small>· ${s.id} · ${TURMA[s.t]}</small></h2><div class="tb"><table><tr><th>Módulo</th><th>Avaliações</th><th>Média</th><th>Faltas</th></tr>`;
+ MK.forEach(k=>{h+=`<tr><td>${MOD[k][0]}</td><td>${MOD[k][1][s.c[k]].map((n,i)=>`${n}: <b>${f1(s.g[k][i])}</b>`).join(' · ')}</td><td>${mb(mAvg(s,k))}</td><td class="n">${s.f[k]||0}</td></tr>`});
+ h+=`</table></div><small>Média mínima de aprovação: ${MEDIA},0 em cada módulo e na média final. Avaliações sem nota ficam pendentes e não entram no cálculo.</small></div>
+ <div class="card"><h2>Desempenho por módulo</h2>${hbars(MK.map(k=>[MOD[k][0],mAvg(s,k)]))}<div class="row"><span>Média da turma</span><div class="bar"><i style="width:${(avg(r.map(x=>x.v))||0)*10}%;background:var(--pr)"></i></div><b>${f1(avg(r.map(x=>x.v)))}</b></div></div>`;
+ const pend=MK.filter(k=>mAvg(s,k)==null).map(k=>MOD[k][0]);if(pend.length)h+=`<div class="card"><b>Módulos sem nota lançada:</b> ${pend.join(', ')}.</div>`;return h}
+function geral(){const L=S.filter(s=>!flt.t||s.t===flt.t);const cnt={};L.forEach(s=>{const t=st(s)[0];cnt[t]=(cnt[t]||0)+1});const fv=L.map(fin).filter(x=>x!=null);
+ const dist=Array(10).fill(0);fv.forEach(v=>dist[Math.min(9,Math.floor(v))]++);const mx=Math.max(1,...dist);
+ return`<div class="card">${tsel()}</div>
+ <div class="g"><div class="card k"><small>Alunos</small><b>${L.length}</b></div><div class="card k"><small>Média geral</small><b>${f1(avg(fv))}</b></div><div class="card k"><small>Aprovados</small><b style="color:var(--ok)">${cnt['Aprovado']||0}</b></div><div class="card k"><small>Em risco / abaixo</small><b style="color:var(--bad)">${(cnt['Em risco']||0)+(cnt['Abaixo da média']||0)}</b></div><div class="card k"><small>Total de faltas</small><b>${L.reduce((p,s)=>p+fal(s),0)}</b></div></div>
+ <div class="card"><h2>Média por módulo</h2>${hbars(MK.map(k=>[MOD[k][0],avg(L.map(s=>mAvg(s,k)))]))}<small>Alunos com nota: ${MK.map(k=>MOD[k][0].split(' ')[0]+' '+L.filter(s=>mAvg(s,k)!=null).length).join(' · ')}</small></div>
+ <div class="card"><h2>Distribuição das médias finais</h2><div style="display:flex;align-items:flex-end;gap:4px;height:110px">${dist.map((n,i)=>`<div style="flex:1;text-align:center;font-size:11px"><div style="height:${n/mx*80}px;background:${i>=6?'var(--ok)':'var(--bad)'};border-radius:4px 4px 0 0"></div>${i}–${i+1}<br><b>${n}</b></div>`).join('')}</div></div>
+ <div class="card"><h2>Situação</h2><div class="tb"><table>${Object.entries(cnt).map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table></div></div>`}
+function ranking(){const r=rank(flt.t,flt.m);return`<div class="card g">${tsel()}<select onchange="flt.m=this.value;render()"><option value="">Média final</option>${MK.map(k=>`<option value="${k}" ${flt.m==k?'selected':''}>${MOD[k][0]}</option>`).join('')}</select></div>
+ <div class="card tb"><table><tr><th>#</th><th>Aluno</th><th>Turma</th><th>Média</th><th>Módulos</th><th>Situação</th></tr>${r.map((x,i)=>`<tr><td>${i+1}</td><td><a href="#" onclick="sel='${x.s.id}';tab='alunos';render();return false">${esc(x.s.n)}</a></td><td>${x.s.t}</td><td>${mb(x.v)}</td><td class="n">${nmod(x.s)}/${MK.length}</td><td>${bd(x.s)}</td></tr>`).join('')}</table></div><small>Médias parciais consideram só os módulos já lançados.</small>`}
+function alunos(){if(sel){const s=S.find(x=>x.id===sel);return`<button class="s" onclick="sel=null;render()">← Voltar</button><div style="height:10px"></div>${boletim(s,1)}${edit(s)}`}
+ const L=S.filter(s=>(!flt.t||s.t===flt.t)&&s.n.toLowerCase().includes(flt.q.toLowerCase()));
+ return`<div class="card g"><input placeholder="Buscar aluno" value="${esc(flt.q)}" oninput="flt.q=this.value;render(1)">${tsel()}</div><div class="card tb"><table><tr><th>Matrícula</th><th>Aluno</th><th>Média</th><th>Faltas</th><th>Situação</th></tr>${L.map(s=>`<tr style="cursor:pointer" onclick="sel='${s.id}';render()"><td>${s.id}</td><td>${esc(s.n)}</td><td>${mb(fin(s))}</td><td class="n">${fal(s)}</td><td>${bd(s)}</td></tr>`).join('')}</table></div>`}
+function edit(s){const c=can[U.role];let h=`<div class="card"><h2>Lançar notas e faltas</h2>`;MK.forEach(k=>{h+=`<b>${MOD[k][0]}</b><div class="ed" style="margin:6px 0 12px">${MOD[k][1][s.c[k]].map((n,i)=>`<div><label>${n}</label><input type="number" step="0.05" min="0" max="10" ${c.g?'':'disabled'} value="${s.g[k][i]??''}" onchange="setG('${s.id}','${k}',${i},this.value)"></div>`).join('')}<div><label>Faltas</label><input type="number" min="0" ${c.f?'':'disabled'} value="${s.f[k]||0}" onchange="setF('${s.id}','${k}',this.value)"></div></div>`});
+ return h+`<small>${c.f?'':'Professores lançam apenas notas; faltas são com a coordenação. '}As alterações são salvas no banco de dados.</small></div>`}
+async function sv(id){const s=S.find(x=>x.id===id);const {error}=await sb.from('students').update({g:s.g,c:s.c,f:s.f}).eq('id',id);if(error){alert('Não foi possível salvar: '+error.message);await load()}}
+function setG(id,k,i,v){const s=S.find(x=>x.id===id);v=v===''?null:Math.max(0,Math.min(10,+v));s.g[k][i]=v;sv(id);render(1)}
+function setF(id,k,v){const s=S.find(x=>x.id===id);s.f[k]=Math.max(0,+v||0);sv(id);render(1)}
+function acessos(){return`<div class="card"><h2>Níveis de acesso</h2><div class="tb"><table><tr><th>Nível</th><th>Notas</th><th>Faltas</th><th>Dashboards</th><th>Cadastro de alunos</th></tr><tr><td>Gestor</td><td>✔</td><td>✔</td><td>✔</td><td>✔</td></tr><tr><td>Coordenador</td><td>✔</td><td>✔</td><td>✔</td><td>—</td></tr><tr><td>Professor</td><td>✔</td><td>—</td><td>✔</td><td>—</td></tr></table></div></div><div class="card"><h2>Acesso dos alunos</h2><p class="mu">Usuário = matrícula (SAB001, TER001, S25001, T25001). Senha inicial = <b>destaque</b> + números da matrícula (SAB001 → destaque001). Cada aluno pode trocar a senha em "Alterar senha" e vê somente o próprio boletim.</p></div>`}
+function render(keep){const f=keep&&document.activeElement;const id=f&&f.placeholder?'q':null;
+ let h=head();if(!U.staff)h+=boletim(S.find(x=>x.id===U.id));else{const T=[['geral','Painel geral'],['ranking','Ranking'],['alunos','Alunos'],...(can[U.role].u?[['acessos','Acessos']]:[])];h+=`<div class="tabs">${T.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';sel=null;render()">${l}</button>`).join('')}</div>`+({geral,ranking,alunos,acessos}[tab])()}
+ document.getElementById('app').innerHTML=h;if(id){const i=document.querySelector('input[placeholder]');i.focus();i.setSelectionRange(99,99)}}
+sb.auth.getSession().then(({data})=>data.session?load():login());
+</script></body></html>
